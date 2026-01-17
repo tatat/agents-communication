@@ -4,6 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "tsx src/index.ts",
+    "hub": "tsx src/hub/index.ts",
+    "wrapper": "tsx src/wrapper/index.ts",
+    "tui": "tsx src/tui/index.ts",
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
@@ -19,7 +22,9 @@
     "@eslint/js": "^9.39.2",
     "@j178/prek": "^0.2.29",
     "@tsconfig/node24": "^24.0.4",
+    "@types/express": "^5.0.6",
     "@types/node": "^25.0.9",
+    "@types/ws": "^8.18.1",
     "eslint": "^9.39.2",
     "prettier": "^3.8.0",
     "tsdown": "0.20.0-beta.3",
@@ -27,5 +32,11 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.53.0",
     "vitest": "^4.0.17"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.2",
+    "express": "^5.2.1",
+    "ws": "^8.19.0",
+    "zod": "^4.3.5"
   }
 }

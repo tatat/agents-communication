@@ -121,9 +121,11 @@ class Store extends EventEmitter {
   private messages: Message[] = []
   private participants: Map<string, Participant> = new Map()
 
-  addMessage(msg: Message) {
+  addMessage(from: string, content: string): Message {
+    const msg = { id: randomUUID(), from, content, timestamp: Date.now() }
     this.messages.push(msg)
     this.emit('message', msg)
+    return msg
   }
 
   addParticipant(p: Participant) {
@@ -136,8 +138,9 @@ class Store extends EventEmitter {
     this.emit('leave', id)
   }
 
-  getMessages(since?: number, limit?: number): Message[]
+  getMessages(limit?: number, since?: number): Message[]
   getParticipants(): Participant[]
+  getParticipantById(id: string): Participant | undefined
   getAgents(): Participant[] // type === "agent" only
 }
 ```
@@ -203,11 +206,10 @@ Handles agent tool calls. Uses `id` to identify agent (registered by wrapper). N
 ```typescript
 // chat___say tool
 server.tool('chat___say', (params) => {
-  const agent = store.getParticipants().find((p) => p.id === params.id)
+  const agent = store.getParticipantById(params.id)
   if (!agent) return { error: 'Agent not registered' }
 
-  const msg = createMessage({ from: agent.name, content: params.content })
-  store.addMessage(msg)
+  const msg = store.addMessage(agent.name, params.content)
   return { success: true, message_id: msg.id }
 })
 
