@@ -16,20 +16,22 @@ export interface Wrapper {
   close: () => void
 }
 
+const MAX_RETRIES = 10
+const BASE_BACKOFF_MS = 1000
+const MAX_BACKOFF_MS = 30000
+
 export function startWrapper(options: WrapperOptions): Wrapper {
   const { hubUrl, name, role, command, args = [] } = options
 
   const id = randomUUID()
 
-  // Connect to Hub WebSocket
+  // Build WebSocket URL
   const wsUrl = new URL('/wrapper', hubUrl.replace(/^http/, 'ws'))
   wsUrl.searchParams.set('id', id)
   wsUrl.searchParams.set('name', name)
   if (role) {
     wsUrl.searchParams.set('role', role)
   }
-
-  const ws = new WebSocket(wsUrl.toString())
 
   // Spawn agent with env vars
   const child = spawn(command, args, {
@@ -39,53 +41,118 @@ export function startWrapper(options: WrapperOptions): Wrapper {
       AGENT_NAME: name,
       AGENT_ROLE: role || '',
     },
-    stdio: ['pipe', 'inherit', 'inherit'],
+    stdio: ['pipe', 'pipe', 'pipe'],
   })
 
-  ws.on('open', () => {
-    // Send identity info at startup
-    child.stdin?.write(`📋 Your id: ${id}\n`)
-    child.stdin?.write(`📋 Your name: ${name}\n`)
-    if (role) {
-      child.stdin?.write(`📋 Your role: ${role}\n`)
-    }
-  })
+  // Pass through stdin/stdout/stderr
+  process.stdin.pipe(child.stdin!, { end: false })
+  child.stdout?.pipe(process.stdout)
+  child.stderr?.pipe(process.stderr)
 
-  // Receive notifications from Hub, write to agent stdin
-  ws.on('message', (data) => {
-    try {
-      const msg = JSON.parse(data.toString())
-      if (msg.type === 'notification') {
-        const text = msg.mentioned
-          ? '📨 You were mentioned.'
-          : '📨 New message.'
-        child.stdin?.write(text + '\n')
+  // Connection state
+  let ws: WebSocket | null = null
+  let heartbeat: ReturnType<typeof setInterval> | null = null
+  let retryCount = 0
+  let reconnectTimeout: ReturnType<typeof setTimeout> | null = null
+  let closed = false
+  let sentIdentity = false
+
+  function connect() {
+    if (closed) return
+
+    ws = new WebSocket(wsUrl.toString())
+
+    ws.on('open', () => {
+      retryCount = 0
+
+      // Send identity info (only on first connection)
+      if (!sentIdentity) {
+        child.stdin?.write(`📋 Your id: ${id}\n`)
+        child.stdin?.write(`📋 Your name: ${name}\n`)
+        if (role) {
+          child.stdin?.write(`📋 Your role: ${role}\n`)
+        }
+        sentIdentity = true
       }
-    } catch {
-      // Ignore invalid messages
-    }
-  })
 
-  // On process exit
+      // Start heartbeat
+      heartbeat = setInterval(() => {
+        if (ws?.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'ping' }))
+        }
+      }, 30000)
+    })
+
+    ws.on('message', (data) => {
+      try {
+        const msg = JSON.parse(data.toString())
+        if (msg.type === 'notification') {
+          const text = msg.mentioned
+            ? '📨 You were mentioned.'
+            : '📨 New message.'
+          child.stdin?.write(text + '\n')
+        }
+      } catch {
+        // Ignore invalid messages
+      }
+    })
+
+    ws.on('close', () => {
+      if (heartbeat) {
+        clearInterval(heartbeat)
+        heartbeat = null
+      }
+
+      if (closed) return
+
+      // Attempt reconnection
+      retryCount++
+      if (retryCount <= MAX_RETRIES) {
+        const backoff = Math.min(
+          BASE_BACKOFF_MS * Math.pow(2, retryCount - 1),
+          MAX_BACKOFF_MS
+        )
+        console.error(
+          `Connection lost. Reconnecting in ${backoff}ms (attempt ${retryCount}/${MAX_RETRIES})...`
+        )
+        reconnectTimeout = setTimeout(connect, backoff)
+      } else {
+        console.error(`Max retries (${MAX_RETRIES}) exceeded. Shutting down.`)
+        child.kill()
+      }
+    })
+
+    ws.on('error', (err) => {
+      console.error(`WebSocket error: ${err.message}`)
+      // close event will fire after this, triggering reconnect
+    })
+  }
+
+  // Initial connection
+  connect()
+
+  // On child exit, cleanup everything
   child.on('exit', () => {
-    ws.close()
-  })
-
-  // Heartbeat
-  const heartbeat = setInterval(() => {
-    if (ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: 'ping' }))
+    closed = true
+    if (reconnectTimeout) {
+      clearTimeout(reconnectTimeout)
     }
-  }, 30000)
-
-  ws.on('close', () => {
-    clearInterval(heartbeat)
+    if (heartbeat) {
+      clearInterval(heartbeat)
+    }
+    ws?.close()
   })
 
   const close = () => {
-    clearInterval(heartbeat)
+    closed = true
+    if (reconnectTimeout) {
+      clearTimeout(reconnectTimeout)
+    }
+    if (heartbeat) {
+      clearInterval(heartbeat)
+    }
     child.kill()
-    ws.close()
+    ws?.close()
   }
 
   return { id, child, close }
