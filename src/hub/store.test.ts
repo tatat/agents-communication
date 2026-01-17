@@ -97,5 +97,22 @@ describe('Store', () => {
       expect(agents).toHaveLength(2)
       expect(agents.every((a) => a.type === 'agent')).toBe(true)
     })
+
+    it('checks if name is taken', () => {
+      const store = new Store()
+      store.addParticipant({ id: '1', type: 'user', name: 'alice' })
+
+      expect(store.isNameTaken('alice')).toBe(true)
+      expect(store.isNameTaken('bob')).toBe(false)
+    })
+
+    it('gets participant by name', () => {
+      const store = new Store()
+      const p = { id: '1', type: 'user' as const, name: 'alice' }
+      store.addParticipant(p)
+
+      expect(store.getParticipantByName('alice')).toEqual(p)
+      expect(store.getParticipantByName('bob')).toBeUndefined()
+    })
   })
 })

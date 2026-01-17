@@ -74,6 +74,14 @@ export class Store extends EventEmitter<StoreEvents> {
     return this.getAgents().find((p) => p.name === name)
   }
 
+  getParticipantByName(name: string): Participant | undefined {
+    return this.getParticipants().find((p) => p.name === name)
+  }
+
+  isNameTaken(name: string): boolean {
+    return this.getParticipantByName(name) !== undefined
+  }
+
   markReady(name: string): Participant | undefined {
     const agent = this.getAgentByName(name)
     if (agent && agent.pending) {

@@ -65,6 +65,12 @@ export function startHub(options: HubOptions): Hub {
         return
       }
 
+      if (store.isNameTaken(name)) {
+        socket.write('HTTP/1.1 409 Conflict\r\n\r\n')
+        socket.destroy()
+        return
+      }
+
       wss.handleUpgrade(req, socket, head, (ws) => {
         handleUserConnection(ws, name, store, userConnections)
       })
@@ -75,6 +81,12 @@ export function startHub(options: HubOptions): Hub {
 
       if (!id || !name || !isValidName(name)) {
         socket.write('HTTP/1.1 400 Bad Request\r\n\r\n')
+        socket.destroy()
+        return
+      }
+
+      if (store.isNameTaken(name)) {
+        socket.write('HTTP/1.1 409 Conflict\r\n\r\n')
         socket.destroy()
         return
       }
