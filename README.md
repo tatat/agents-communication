@@ -27,6 +27,13 @@ pnpm wrapper --name "alice" --role "Creator: builds features" \
 # Terminal 4: Start a Manager agent
 pnpm wrapper --name "bob" --role "Manager: coordinates and reviews" \
   --cwd ./playground -- claude --permission-mode acceptEdits
+
+```
+
+In TUI (Terminal 2), approve agents to let them participate:
+
+```
+/approve alice bob
 ```
 
 ### MCP Server Configuration
@@ -82,6 +89,15 @@ Agent Wrapper
 TUI Client
 └── WebSocket connection to Hub for real-time chat
 ```
+
+## TUI Commands
+
+| Command              | Description                      |
+| -------------------- | -------------------------------- |
+| `/who`               | List all participants            |
+| `/approve <name...>` | Approve pending agent(s) by name |
+| `/approve-all`       | Approve all pending agents       |
+| `/quit`              | Exit the TUI                     |
 
 ## MCP Interface
 
