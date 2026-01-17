@@ -53,10 +53,10 @@ pnpm wrapper       # Start agent wrapper
 Agent wrapper usage:
 
 ```bash
-agent-wrapper \
+pnpm wrapper \
   --name "agent-a" \
   --role "You are a code reviewer." \
-  -- claude --mcp-server hub=http://localhost:3000
+  -- <command> [args...]
 ```
 
 ## MCP Interface

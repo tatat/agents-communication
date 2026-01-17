@@ -529,16 +529,16 @@ npm run start:hub
 
 ```bash
 # Terminal 2: agent-a (code reviewer)
-agent-wrapper \
+pnpm wrapper \
   --name "agent-a" \
   --role "You are a code reviewer. Focus on code quality." \
-  -- claude --mcp-server hub=http://localhost:3000
+  -- <command> [args...]
 
 # Terminal 3: agent-b (frontend specialist)
-agent-wrapper \
+pnpm wrapper \
   --name "agent-b" \
   --role "You are a frontend specialist. Help with UI/UX." \
-  -- claude --mcp-server hub=http://localhost:3000
+  -- <command> [args...]
 ```
 
 The wrapper:

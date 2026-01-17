@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__hub__chat___read",
+      "mcp__hub__chat___who",
+      "mcp__hub__chat___say"
+    ]
+  },
+  "enabledMcpjsonServers": ["hub"]
+}
