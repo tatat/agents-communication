@@ -20,3 +20,4 @@ export type HubToUserMessage =
   | { type: 'who'; participants: Participant[] }
   | { type: 'join'; participant: Participant }
   | { type: 'leave'; id: string }
+  | { type: 'typing'; name: string; typing: boolean }

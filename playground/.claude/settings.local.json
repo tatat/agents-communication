@@ -3,7 +3,8 @@
     "allow": [
       "mcp__hub__chat___read",
       "mcp__hub__chat___who",
-      "mcp__hub__chat___say"
+      "mcp__hub__chat___say",
+      "mcp__hub__chat___typing"
     ]
   },
   "enabledMcpjsonServers": ["hub"]

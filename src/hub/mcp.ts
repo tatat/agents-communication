@@ -94,6 +94,69 @@ export function createMcpServer(store: Store): McpServer {
     }
   )
 
+  // chat___typing tool
+  server.registerTool(
+    'chat___typing',
+    {
+      description:
+        'Indicate you are typing a message. If others are typing, you will not be registered unless force=true. Call this before chat___say to coordinate - if others are typing, consider waiting for their message notification.',
+      inputSchema: {
+        id: z.string().describe('Your agent ID'),
+        force: z
+          .boolean()
+          .optional()
+          .default(false)
+          .describe('Force register as typing even if others are typing'),
+      },
+    },
+    async ({ id, force }) => {
+      const agent = store.getParticipantById(id)
+      if (!agent) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({ error: 'Agent not registered' }),
+            },
+          ],
+        }
+      }
+
+      const othersTyping = store
+        .getTyping()
+        .filter((t) => t.name !== agent.name)
+
+      if (othersTyping.length > 0 && !force) {
+        // Others are typing and force is false - don't register
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                registered: false,
+                others_typing: othersTyping.map((t) => t.name),
+              }),
+            },
+          ],
+        }
+      }
+
+      // Register as typing
+      store.setTyping(id, agent.name)
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              registered: true,
+              others_typing: othersTyping.map((t) => t.name),
+            }),
+          },
+        ],
+      }
+    }
+  )
+
   // chat___usage prompt
   server.registerPrompt(
     'chat___usage',

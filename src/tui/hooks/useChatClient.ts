@@ -19,6 +19,7 @@ export interface ChatState {
   status: ConnectionStatus
   items: DisplayItem[]
   participants: Participant[]
+  typingUsers: string[]
 }
 
 export interface ChatActions {
@@ -34,6 +35,7 @@ export function useChatClient(
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const [items, setItems] = useState<DisplayItem[]>([])
   const [participants, setParticipants] = useState<Participant[]>([])
+  const [typingUsers, setTypingUsers] = useState<string[]>([])
   const clientRef = useRef<ChatClient | null>(null)
 
   const addSystemEvent = useCallback(
@@ -78,6 +80,16 @@ export function useChatClient(
       setParticipants(list)
     })
 
+    client.on('typing', (typingName, isTyping) => {
+      setTypingUsers((prev) => {
+        if (isTyping) {
+          return prev.includes(typingName) ? prev : [...prev, typingName]
+        } else {
+          return prev.filter((n) => n !== typingName)
+        }
+      })
+    })
+
     client.on('close', () => {
       setStatus('disconnected')
       addSystemEvent('info', 'Disconnected from hub')
@@ -116,7 +128,7 @@ export function useChatClient(
   }, [])
 
   return [
-    { status, items, participants },
+    { status, items, participants, typingUsers },
     { sendMessage, requestWho, disconnect },
   ]
 }

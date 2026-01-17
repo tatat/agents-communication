@@ -117,6 +117,19 @@ export function startHub(options: HubOptions): Hub {
     }
   })
 
+  // Broadcast typing events
+  store.on('typing', (info, name) => {
+    const payload: HubToUserMessage = info
+      ? { type: 'typing', name, typing: true }
+      : { type: 'typing', name, typing: false }
+    const data = JSON.stringify(payload)
+    for (const ws of userConnections.values()) {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(data)
+      }
+    }
+  })
+
   // Start server
   httpServer.listen(port, () => {
     console.log(`Hub listening on http://localhost:${port}`)

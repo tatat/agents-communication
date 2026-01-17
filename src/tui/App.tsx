@@ -61,6 +61,14 @@ export function App({ hubUrl, name }: AppProps) {
         <Text dimColor>/who /help /quit | @name to mention</Text>
       </Box>
 
+      {state.typingUsers.length > 0 && (
+        <Box paddingX={1}>
+          <Text color="cyan" dimColor>
+            {state.typingUsers.join(', ')} {state.typingUsers.length === 1 ? 'is' : 'are'} typing...
+          </Text>
+        </Box>
+      )}
+
       <InputArea name={name} onSubmit={actions.sendMessage} onCommand={handleCommand} />
     </Box>
   )

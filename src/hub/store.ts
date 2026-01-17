@@ -2,15 +2,23 @@ import { EventEmitter } from 'node:events'
 import { randomUUID } from 'node:crypto'
 import type { Message, Participant } from '../types.js'
 
+export interface TypingInfo {
+  id: string
+  name: string
+  startedAt: number
+}
+
 export interface StoreEvents {
   message: [message: Message]
   join: [participant: Participant]
   leave: [id: string]
+  typing: [info: TypingInfo | null, name: string]
 }
 
 export class Store extends EventEmitter<StoreEvents> {
   private messages: Message[] = []
   private participants: Map<string, Participant> = new Map()
+  private typing: Map<string, TypingInfo> = new Map()
 
   addMessage(from: string, content: string): Message {
     const message: Message = {
@@ -20,6 +28,8 @@ export class Store extends EventEmitter<StoreEvents> {
       timestamp: Date.now(),
     }
     this.messages.push(message)
+    // Clear typing when message is sent
+    this.clearTyping(from)
     this.emit('message', message)
     return message
   }
@@ -53,5 +63,30 @@ export class Store extends EventEmitter<StoreEvents> {
 
   getAgents(): Participant[] {
     return this.getParticipants().filter((p) => p.type === 'agent')
+  }
+
+  setTyping(id: string, name: string): TypingInfo[] {
+    const info: TypingInfo = { id, name, startedAt: Date.now() }
+    this.typing.set(name, info)
+    this.emit('typing', info, name)
+    // Return others who are currently typing
+    return this.getTyping().filter((t) => t.name !== name)
+  }
+
+  clearTyping(name: string): void {
+    if (this.typing.delete(name)) {
+      this.emit('typing', null, name)
+    }
+  }
+
+  getTyping(): TypingInfo[] {
+    // Clean up stale typing (older than 30 seconds)
+    const now = Date.now()
+    for (const [name, info] of this.typing) {
+      if (now - info.startedAt > 30000) {
+        this.typing.delete(name)
+      }
+    }
+    return Array.from(this.typing.values())
   }
 }

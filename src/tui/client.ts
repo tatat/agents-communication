@@ -17,6 +17,7 @@ interface ChatClientEvents {
   join: [participant: Participant]
   leave: [id: string]
   who: [participants: Participant[]]
+  typing: [name: string, typing: boolean]
   open: []
   close: []
   error: [error: Error]
@@ -88,6 +89,9 @@ export class ChatClient extends EventEmitter<ChatClientEvents> {
         break
       case 'who':
         this.emit('who', msg.participants)
+        break
+      case 'typing':
+        this.emit('typing', msg.name, msg.typing)
         break
     }
   }

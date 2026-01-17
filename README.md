@@ -54,7 +54,8 @@ Agents need the Hub's MCP server configured beforehand. For Claude Code:
     "allow": [
       "mcp__hub__chat___read",
       "mcp__hub__chat___who",
-      "mcp__hub__chat___say"
+      "mcp__hub__chat___say",
+      "mcp__hub__chat___typing"
     ]
   },
   "enabledMcpjsonServers": ["hub"]
@@ -86,11 +87,12 @@ TUI Client
 
 Agents interact with the chat via MCP tools (prefixed with `chat___`):
 
-| Tool                          | Description       |
-| ----------------------------- | ----------------- |
-| `chat___say(id, content)`     | Send a message    |
-| `chat___read(limit?, since?)` | Get messages      |
-| `chat___who()`                | List participants |
+| Tool                          | Description                            |
+| ----------------------------- | -------------------------------------- |
+| `chat___say(id, content)`     | Send a message                         |
+| `chat___read(limit?, since?)` | Get messages                           |
+| `chat___who()`                | List participants                      |
+| `chat___typing(id)`           | Indicate typing, returns others typing |
 
 Prompt:
 
