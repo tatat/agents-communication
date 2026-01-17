@@ -36,15 +36,18 @@ pnpm dev           # Run with tsx (no build)
 pnpm build         # Build with tsdown
 pnpm typecheck     # Type check with tsc --noEmit
 pnpm lint          # ESLint
-pnpm format        # Prettier
+pnpm lint:fix      # ESLint with auto-fix
+pnpm format        # Prettier (write)
+pnpm format:check  # Prettier (check only)
 pnpm test          # Vitest
 ```
 
-### Planned Commands (not yet implemented)
+### Running the System
 
 ```bash
-pnpm start:hub     # Start the Hub server
-pnpm chat          # Start TUI client (e.g., pnpm chat -- --name taro)
+pnpm hub           # Start the Hub server
+pnpm tui           # Start TUI client
+pnpm wrapper       # Start agent wrapper
 ```
 
 Agent wrapper usage:
