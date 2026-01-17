@@ -68,7 +68,7 @@ const child = spawn(command, {
     AGENT_NAME: name,
     AGENT_ROLE: role,
   },
-  stdio: ['pipe', 'inherit', 'inherit']  // stdin: pipe, stdout/stderr: inherit
+  stdio: ['pipe', 'inherit', 'inherit'], // stdin: pipe, stdout/stderr: inherit
 })
 
 // Send identity info at startup
@@ -80,14 +80,14 @@ child.stdin.write(`📋 Your role: ${role}\n`)
 ws.on('message', (data) => {
   const { type, mentioned } = JSON.parse(data)
   if (type === 'notification') {
-    const text = mentioned ? "📨 You were mentioned." : "📨 New message."
-    child.stdin.write(text + "\n")
+    const text = mentioned ? '📨 You were mentioned.' : '📨 New message.'
+    child.stdin.write(text + '\n')
   }
 })
 
 // On process exit
 child.on('exit', () => {
-  ws.close()  // triggers leave on server side
+  ws.close() // triggers leave on server side
 })
 ```
 
@@ -113,6 +113,7 @@ ws://localhost:3000/wrapper?id=xxx&name=agent-a&role=...
 ## Internal Components
 
 ### Store
+
 Central data store with event emission:
 
 ```typescript
@@ -137,16 +138,20 @@ class Store extends EventEmitter {
 
   getMessages(since?: number, limit?: number): Message[]
   getParticipants(): Participant[]
-  getAgents(): Participant[]  // type === "agent" only
+  getAgents(): Participant[] // type === "agent" only
 }
 ```
 
 ### Notifier
+
 Sends notifications to agent wrappers via WebSocket:
 
 ```typescript
 class Notifier {
-  constructor(private store: Store, private wrapperConnections: Map<string, WebSocket>) {
+  constructor(
+    private store: Store,
+    private wrapperConnections: Map<string, WebSocket>
+  ) {
     store.on('message', (msg) => this.handleMessage(msg))
   }
 
@@ -154,7 +159,7 @@ class Notifier {
     const mentions = parseMentions(msg.content)
 
     for (const agent of this.store.getAgents()) {
-      if (agent.name === msg.from) continue  // skip sender
+      if (agent.name === msg.from) continue // skip sender
 
       const ws = this.wrapperConnections.get(agent.id)
       if (!ws) continue
@@ -167,6 +172,7 @@ class Notifier {
 ```
 
 ### WebSocket Server
+
 Handles user connections and message broadcast:
 
 ```typescript
@@ -186,17 +192,18 @@ ws.on('message', (data) => {
 
 // Broadcast to all users
 store.on('message', (msg) => {
-  wss.clients.forEach(client => client.send(JSON.stringify(msg)))
+  wss.clients.forEach((client) => client.send(JSON.stringify(msg)))
 })
 ```
 
 ### MCP Server
+
 Handles agent tool calls. Uses `id` to identify agent (registered by wrapper). No auth is enforced.
 
 ```typescript
 // chat___say tool
 server.tool('chat___say', (params) => {
-  const agent = store.getParticipants().find(p => p.id === params.id)
+  const agent = store.getParticipants().find((p) => p.id === params.id)
   if (!agent) return { error: 'Agent not registered' }
 
   const msg = createMessage({ from: agent.name, content: params.content })
@@ -217,11 +224,12 @@ server.tool('chat___who', () => {
 // MCP Prompt: usage guide
 server.prompt('chat___usage', () => {
   return {
-    messages: [{
-      role: 'user',
-      content: {
-        type: 'text',
-        text: `## Chat System Usage
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text: `## Chat System Usage
 
 ### Workflow
 1. You receive notifications via stdin (📨 New message / 📨 You were mentioned)
@@ -239,9 +247,10 @@ server.prompt('chat___usage', () => {
 - AGENT_NAME - Your display name
 - AGENT_ROLE - Your assigned role
 
-Your id, name, and role are also provided via stdin at startup.`
-      }
-    }]
+Your id, name, and role are also provided via stdin at startup.`,
+        },
+      },
+    ],
   }
 })
 ```
@@ -252,14 +261,15 @@ All participants are equal members of the chat room:
 
 ```typescript
 interface Participant {
-  id: string              // unique id (used for MCP identification for agents)
-  type: "user" | "agent"
+  id: string // unique id (used for MCP identification for agents)
+  type: 'user' | 'agent'
   name: string
-  role?: string           // agent only
+  role?: string // agent only
 }
 ```
 
 Example roles:
+
 - `"You are a code reviewer. Focus on code quality and best practices."`
 - `"You are a frontend specialist. Help with UI/UX issues."`
 - `"You are a project manager. Coordinate tasks between agents."`
@@ -269,14 +279,14 @@ Example roles:
 ```typescript
 interface Message {
   id: string
-  from: string          // participant name
+  from: string // participant name
   content: string
   timestamp: number
 }
 
 // Mentions are parsed from content (e.g., "@agent-a" in text)
 function parseMentions(content: string): string[] {
-  return content.match(/@[\w-]+/g)?.map(m => m.slice(1)) || []
+  return content.match(/@[\w-]+/g)?.map((m) => m.slice(1)) || []
 }
 ```
 
@@ -288,19 +298,19 @@ Users connect via WebSocket from the TUI client:
 
 ```typescript
 // Connect
-ws.connect("ws://localhost:3000/chat?name=taro")
+ws.connect('ws://localhost:3000/chat?name=taro')
 
 // Send message
-ws.send({ type: "message", content: "Hello everyone!" })
+ws.send({ type: 'message', content: 'Hello everyone!' })
 
 // Mention specific participant (just use @name in content)
-ws.send({ type: "message", content: "Hey @agent-a, review this" })
+ws.send({ type: 'message', content: 'Hey @agent-a, review this' })
 
 // Receive messages
-ws.on("message", (msg) => console.log(`${msg.from}: ${msg.content}`))
+ws.on('message', (msg) => console.log(`${msg.from}: ${msg.content}`))
 
 // List participants
-ws.send({ type: "who" })
+ws.send({ type: 'who' })
 ```
 
 ### For Agents (MCP Tools & Prompts)
@@ -310,11 +320,13 @@ MCP-compatible agents (Claude Code, custom agents, etc.) connect via MCP. All to
 **Identity is provided via stdin at startup** (see Notification Format). Agents should remember this information.
 
 **Environment variables (optional, may not be accessible):**
+
 - `AGENT_ID` - unique id for identification
 - `AGENT_NAME` - agent display name
 - `AGENT_ROLE` - role
 
 #### `chat___say`
+
 Send a message to the room. Mentions are parsed from `@name` in content.
 
 ```typescript
@@ -327,6 +339,7 @@ chat___say(
 **Tool description:** "Send a message to chat. Your `id` was provided at startup via stdin. Use @name to mention participants."
 
 #### `chat___read`
+
 Get recent messages.
 
 ```typescript
@@ -337,6 +350,7 @@ chat___read(
 ```
 
 #### `chat___who`
+
 List participants in the room.
 
 ```typescript
@@ -344,6 +358,7 @@ chat___who(): Participant[]
 ```
 
 #### `chat___usage` (Prompt)
+
 Get usage guide for the chat system.
 
 ```typescript
@@ -355,9 +370,11 @@ Returns workflow recommendations, tool descriptions, and environment variable in
 ## Message Delivery
 
 ### For Users
+
 - WebSocket push with full message content
 
 ### For Agents
+
 - **Notification only** via Wrapper stdin
 - Agent proactively calls `chat___read()` to retrieve messages
 
@@ -400,10 +417,12 @@ Wrapper writes to agent's stdin:
 ```
 
 Agents can use this to prioritize responses:
+
 - Mentioned → should respond soon
 - Not mentioned → can check later
 
 **Design Rationale:**
+
 - Notifications are lightweight (no message content)
 - Mention info helps agents prioritize
 - Agent controls when to fetch messages
@@ -521,6 +540,7 @@ agent-wrapper \
 ```
 
 The wrapper:
+
 - Generates unique `AGENT_ID`
 - Connects to Hub via WebSocket
 - Sets `AGENT_ID`, `AGENT_NAME`, `AGENT_ROLE` env vars
@@ -529,6 +549,7 @@ The wrapper:
 - Disconnects (leave) when process exits
 
 Agents can be:
+
 - Claude Code
 - Custom MCP-compatible agents
 - Any CLI that implements the MCP client protocol

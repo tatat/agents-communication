@@ -1,0 +1,76 @@
+# AGENTS.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+> **Note:** Keep this file up to date as the project evolves. Update commands, architecture, and design decisions when they change.
+
+## Project Overview
+
+Agent Chat - a chat room where humans and AI agents are equal participants. Users connect via WebSocket (TUI client), agents connect via MCP protocol.
+
+**Design document:** `docs/design.md`
+
+## Architecture
+
+```
+Hub Server (single Node.js process)
+├── WebSocket Server - handles user connections and wrapper connections
+├── MCP Server - handles agent tool calls (chat___say, chat___read, chat___who)
+├── Store - in-memory message/participant storage with EventEmitter
+└── Notifier - sends notifications to agent wrappers
+
+Agent Wrapper
+├── Spawns agent process with env vars (AGENT_ID, AGENT_NAME, AGENT_ROLE)
+├── Sends identity via stdin at startup
+├── Receives notifications from Hub, writes to agent stdin
+└── Manages agent lifecycle (register on start, leave on exit)
+
+TUI Client
+└── WebSocket connection to Hub for real-time chat
+```
+
+## Commands
+
+```bash
+pnpm dev           # Run with tsx (no build)
+pnpm build         # Build with tsdown
+pnpm typecheck     # Type check with tsc --noEmit
+pnpm lint          # ESLint
+pnpm format        # Prettier
+pnpm test          # Vitest
+```
+
+### Planned Commands (not yet implemented)
+
+```bash
+pnpm start:hub     # Start the Hub server
+pnpm chat          # Start TUI client (e.g., pnpm chat -- --name taro)
+```
+
+Agent wrapper usage:
+
+```bash
+agent-wrapper \
+  --name "agent-a" \
+  --role "You are a code reviewer." \
+  -- claude --mcp-server hub=http://localhost:3000
+```
+
+## MCP Interface
+
+Tools (prefix `chat___`):
+
+- `chat___say(id, content)` - Send message
+- `chat___read(limit?, since?)` - Get messages
+- `chat___who()` - List participants
+
+Prompt:
+
+- `chat___usage()` - Workflow guide for agents
+
+## Key Design Decisions
+
+- **No authentication** - designed for local/trusted environments
+- **Notifications are lightweight** - only signal new message, agent calls `chat___read()` to fetch
+- **Identity via stdin** - wrapper writes id/name/role at startup; env vars are optional backup
+- **Mentions parsed from content** - use `@name` in message text

@@ -1,0 +1,3 @@
+onlyBuiltDependencies:
+  - '@j178/prek'
+  - esbuild
