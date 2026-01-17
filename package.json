@@ -6,7 +6,7 @@
     "dev": "tsx src/index.ts",
     "hub": "tsx src/hub/index.ts",
     "wrapper": "tsx src/wrapper/index.ts",
-    "tui": "tsx src/tui/index.ts",
+    "tui": "tsx src/tui/index.tsx",
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
@@ -24,6 +24,7 @@
     "@tsconfig/node24": "^24.0.4",
     "@types/express": "^5.0.6",
     "@types/node": "^25.0.9",
+    "@types/react": "^19.2.8",
     "@types/ws": "^8.18.1",
     "eslint": "^9.39.2",
     "prettier": "^3.8.0",
@@ -36,6 +37,9 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.25.2",
     "express": "^5.2.1",
+    "ink": "^6.6.0",
+    "ink-text-input": "^6.0.0",
+    "react": "^19.2.3",
     "ws": "^8.19.0",
     "zod": "^4.3.5"
   }
