@@ -14,6 +14,11 @@ export interface Hub {
   close: () => Promise<void>
 }
 
+// Validate name: alphanumeric, dash, underscore only, no spaces
+function isValidName(name: string): boolean {
+  return /^[a-zA-Z0-9_-]+$/.test(name)
+}
+
 export function startHub(options: HubOptions): Hub {
   const { port } = options
 
@@ -54,7 +59,7 @@ export function startHub(options: HubOptions): Hub {
 
     if (url.pathname === '/chat') {
       const name = url.searchParams.get('name')
-      if (!name) {
+      if (!name || !isValidName(name)) {
         socket.write('HTTP/1.1 400 Bad Request\r\n\r\n')
         socket.destroy()
         return
@@ -68,7 +73,7 @@ export function startHub(options: HubOptions): Hub {
       const name = url.searchParams.get('name')
       const role = url.searchParams.get('role') || undefined
 
-      if (!id || !name) {
+      if (!id || !name || !isValidName(name)) {
         socket.write('HTTP/1.1 400 Bad Request\r\n\r\n')
         socket.destroy()
         return
@@ -130,6 +135,20 @@ export function startHub(options: HubOptions): Hub {
     }
   })
 
+  // Broadcast approved events
+  store.on('ready', (participant) => {
+    const payload: HubToUserMessage = {
+      type: 'approved',
+      name: participant.name,
+    }
+    const data = JSON.stringify(payload)
+    for (const ws of userConnections.values()) {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(data)
+      }
+    }
+  })
+
   // Start server
   httpServer.listen(port, () => {
     console.log(`Hub listening on http://localhost:${port}`)
@@ -178,6 +197,8 @@ function handleUserConnection(
           participants: store.getParticipants(),
         }
         ws.send(JSON.stringify(payload))
+      } else if (msg.type === 'approve' && msg.name) {
+        store.markReady(msg.name)
       }
     } catch {
       // Ignore invalid messages
@@ -198,7 +219,8 @@ function handleWrapperConnection(
   store: Store,
   wrapperConnections: Map<string, WebSocket>
 ): void {
-  store.addParticipant({ id, type: 'agent', name, role })
+  // Register agent as pending - needs /ready approval from TUI user
+  store.addParticipant({ id, type: 'agent', name, role, pending: true })
   wrapperConnections.set(id, ws)
 
   // Heartbeat timeout: disconnect if no ping for 60s

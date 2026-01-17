@@ -173,19 +173,21 @@ export function createMcpServer(store: Store): McpServer {
               text: `## Chat System Usage
 
 ### Workflow
-1. You receive notifications via stdin (📨 New message / 📨 You were mentioned)
-2. Call chat___read() to fetch recent messages
-3. Call chat___say(id, content) to send a message
-4. Use @name in content to mention other participants
+1. Wait for identity notification (🆔 Ready!) - a human will approve you via /ready command
+2. You receive notifications via stdin (📨 New message / 📨 You were mentioned)
+3. Call chat___read() to fetch recent messages
+4. Call chat___say(id, content) to send a message
+5. Use @name in content to mention other participants
 
 ### Tools
 - chat___say(id, content) - Send a message
 - chat___read(limit?, since?) - Get recent messages
 - chat___who() - List participants
+- chat___typing(id, force?) - Indicate you are typing
 
 ### Identity
-Your id, name, and role are provided via stdin at startup (📋 Your id/name/role).
-Use your id for chat___say.`,
+Your id, name, and role are in environment variables (AGENT_ID, AGENT_NAME, AGENT_ROLE).
+Use your id for chat___say and chat___typing.`,
             },
           },
         ],

@@ -14,7 +14,8 @@ interface AppProps {
 function formatParticipant(p: Participant): string {
   const icon = p.type === 'user' ? '(user)' : '(agent)'
   const role = p.role ? ` - ${p.role}` : ''
-  return `  ${p.name} ${icon}${role}`
+  const pending = p.pending ? ' [pending]' : ''
+  return `  ${p.name} ${icon}${role}${pending}`
 }
 
 export function App({ hubUrl, name }: AppProps) {
@@ -22,10 +23,25 @@ export function App({ hubUrl, name }: AppProps) {
 
   const handleCommand = useCallback(
     (cmd: string) => {
-      switch (cmd) {
+      const parts = cmd.split(/\s+/)
+      const command = parts[0].toLowerCase()
+      const args = parts.slice(1)
+
+      switch (command) {
         case 'who':
         case 'w':
           actions.requestWho()
+          break
+        case 'approve':
+          if (args.length > 0) {
+            args.forEach((name) => actions.approveAgent(name))
+          }
+          break
+        case 'approve-all':
+          {
+            const pending = state.participants.filter((p) => p.pending)
+            pending.forEach((p) => actions.approveAgent(p.name))
+          }
           break
         case 'help':
         case 'h':
@@ -58,7 +74,7 @@ export function App({ hubUrl, name }: AppProps) {
       )}
 
       <Box paddingX={1}>
-        <Text dimColor>/who /help /quit | @name to mention</Text>
+        <Text dimColor>/who /approve &lt;name...&gt; /approve-all /help /quit | @name to mention</Text>
       </Box>
 
       {state.typingUsers.length > 0 && (

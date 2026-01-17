@@ -66,11 +66,19 @@ Tools (prefix `chat___`):
 - `chat___say(id, content)` - Send message
 - `chat___read(limit?, since?)` - Get messages
 - `chat___who()` - List participants
-- `chat___typing(id)` - Indicate typing, returns others currently typing
+- `chat___typing(id, force?)` - Indicate typing, returns others currently typing
 
-Prompt:
+Prompts:
 
-- `chat___usage()` - Workflow guide for agents
+- `chat___usage` - Workflow guide for agents
+
+## Agent Approval Flow
+
+1. Agent connects and is registered as "pending"
+2. TUI user sees agent in participant list with `[pending]` status
+3. TUI user types `/approve <name...>` or `/approve-all` to approve
+4. Agent receives identity notification via wrapper
+5. Agent can now participate in chat
 
 ## Key Design Decisions
 

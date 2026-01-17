@@ -91,49 +91,6 @@ function killTmuxSession(sessionName: string): void {
   spawnSync('tmux', ['kill-session', '-t', sessionName], { stdio: 'pipe' })
 }
 
-function captureTmuxPane(sessionName: string): string {
-  const result = spawnSync('tmux', ['capture-pane', '-t', sessionName, '-p'], {
-    stdio: 'pipe',
-  })
-  return result.stdout?.toString() || ''
-}
-
-function waitForStableOutput(
-  sessionName: string,
-  stableMs: number = 1000,
-  timeoutMs: number = 30000
-): Promise<void> {
-  return new Promise((resolve) => {
-    const startTime = Date.now()
-    let lastOutput = ''
-    let lastChangeTime = Date.now()
-
-    const check = () => {
-      const output = captureTmuxPane(sessionName)
-
-      if (output !== lastOutput) {
-        lastOutput = output
-        lastChangeTime = Date.now()
-      }
-
-      // Output has been stable for stableMs
-      if (Date.now() - lastChangeTime >= stableMs && output.length > 0) {
-        resolve()
-        return
-      }
-
-      // Timeout - proceed anyway
-      if (Date.now() - startTime > timeoutMs) {
-        resolve()
-        return
-      }
-
-      setTimeout(check, 200)
-    }
-    check()
-  })
-}
-
 export function startWrapper(options: WrapperOptions): Wrapper {
   const {
     hubUrl,
@@ -180,13 +137,8 @@ export function startWrapper(options: WrapperOptions): Wrapper {
     cwd
   )
 
-  // Send initial identity info after agent is ready (wait for 2s of stable output)
-  waitForStableOutput(tmuxSession, 2000).then(() => {
-    const identityMsg = role
-      ? `📋 Your id: ${id}, name: ${name}, role: ${role}`
-      : `📋 Your id: ${id}, name: ${name}`
-    sendTmuxKeys(tmuxSession, identityMsg)
-  })
+  // Identity info is now provided via chat___ready tool
+  // Agent should call /ready when ready to receive their identity
 
   // Notification sender
   const sendNotification = (text: string) => {
@@ -224,6 +176,10 @@ export function startWrapper(options: WrapperOptions): Wrapper {
             ? '📨 You were mentioned.'
             : '📨 New message.'
           sendNotification(text)
+        } else if (msg.type === 'identity') {
+          // Received identity approval from hub
+          const identityText = `🆔 You have been approved to join the chat. Your identity: id=${msg.id}, name=${msg.name}, role=${msg.role || 'none'}. Use chat___say(id, content) to send messages. Use chat___read() to get recent messages.`
+          sendNotification(identityText)
         }
       } catch {
         // Ignore invalid messages

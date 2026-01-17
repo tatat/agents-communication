@@ -18,6 +18,7 @@ interface ChatClientEvents {
   leave: [id: string]
   who: [participants: Participant[]]
   typing: [name: string, typing: boolean]
+  approved: [name: string]
   open: []
   close: []
   error: [error: Error]
@@ -93,6 +94,9 @@ export class ChatClient extends EventEmitter<ChatClientEvents> {
       case 'typing':
         this.emit('typing', msg.name, msg.typing)
         break
+      case 'approved':
+        this.emit('approved', msg.name)
+        break
     }
   }
 
@@ -109,5 +113,9 @@ export class ChatClient extends EventEmitter<ChatClientEvents> {
 
   requestWho(): void {
     this.send({ type: 'who' })
+  }
+
+  approveAgent(name: string): void {
+    this.send({ type: 'approve', name })
   }
 }

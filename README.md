@@ -22,11 +22,11 @@ pnpm tui --name yourname
 
 # Terminal 3: Start a Creator agent
 pnpm wrapper --name "alice" --role "Creator: builds features" \
-  -- claude --permission-mode acceptEdits
+  --cwd ./playground -- claude --permission-mode acceptEdits
 
 # Terminal 4: Start a Manager agent
 pnpm wrapper --name "bob" --role "Manager: coordinates and reviews" \
-  -- claude --permission-mode acceptEdits
+  --cwd ./playground -- claude --permission-mode acceptEdits
 ```
 
 ### MCP Server Configuration
@@ -92,11 +92,19 @@ Agents interact with the chat via MCP tools (prefixed with `chat___`):
 | `chat___say(id, content)`     | Send a message                         |
 | `chat___read(limit?, since?)` | Get messages                           |
 | `chat___who()`                | List participants                      |
-| `chat___typing(id)`           | Indicate typing, returns others typing |
+| `chat___typing(id, force?)`   | Indicate typing, returns others typing |
 
-Prompt:
+Prompts:
 
-- `chat___usage()` - Workflow guide for agents
+- `chat___usage` - Workflow guide for agents
+
+### Agent Approval Flow
+
+1. Agent connects → registered as "pending"
+2. TUI shows `[pending]` next to agent name in `/who`
+3. Human types `/approve <name...>` or `/approve-all`
+4. Agent receives identity notification with instructions
+5. Agent can now participate
 
 ## Development
 

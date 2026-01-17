@@ -20,12 +20,13 @@ export function InputArea({ name, onSubmit, onCommand }: InputAreaProps) {
       setValue('')
 
       if (trimmed.startsWith('/')) {
-        const cmd = trimmed.slice(1).split(/\s+/)[0].toLowerCase()
+        const fullCmd = trimmed.slice(1) // Remove leading '/'
+        const cmd = fullCmd.split(/\s+/)[0].toLowerCase()
         if (cmd === 'quit' || cmd === 'q' || cmd === 'exit') {
           exit()
           return
         }
-        onCommand(cmd)
+        onCommand(fullCmd) // Pass full command with arguments
       } else {
         onSubmit(trimmed)
       }

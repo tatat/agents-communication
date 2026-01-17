@@ -21,7 +21,7 @@ describe('Wrapper connection to Hub', () => {
     }
   })
 
-  it('connects wrapper to hub and registers agent', async () => {
+  it('connects wrapper to hub and registers agent as pending', async () => {
     hub = startHub({ port: TEST_PORT })
 
     const ws = new WebSocket(
@@ -35,6 +35,7 @@ describe('Wrapper connection to Hub', () => {
       type: 'agent',
       name: 'test-agent',
       role: 'tester',
+      pending: true,
     })
 
     ws.close()
@@ -78,7 +79,7 @@ describe('Wrapper connection to Hub', () => {
     ws.close()
   })
 
-  it('receives notification when message is sent', async () => {
+  it('receives notification when message is sent (after ready)', async () => {
     hub = startHub({ port: TEST_PORT })
 
     // Connect wrapper
@@ -94,6 +95,9 @@ describe('Wrapper connection to Hub', () => {
         notifications.push(msg)
       }
     })
+
+    // Mark agent as ready (approve from pending)
+    hub.store.markReady('test-agent')
 
     // Connect user
     const userWs = new WebSocket(`ws://localhost:${TEST_PORT}/chat?name=alice`)
@@ -113,7 +117,7 @@ describe('Wrapper connection to Hub', () => {
     wrapperWs.close()
   })
 
-  it('receives mentioned notification when agent is mentioned', async () => {
+  it('receives mentioned notification when agent is mentioned (after ready)', async () => {
     hub = startHub({ port: TEST_PORT })
 
     // Connect wrapper
@@ -129,6 +133,9 @@ describe('Wrapper connection to Hub', () => {
         notifications.push(msg)
       }
     })
+
+    // Mark agent as ready (approve from pending)
+    hub.store.markReady('test-agent')
 
     // Connect user
     const userWs = new WebSocket(`ws://localhost:${TEST_PORT}/chat?name=alice`)
@@ -147,6 +154,35 @@ describe('Wrapper connection to Hub', () => {
     })
 
     userWs.close()
+    wrapperWs.close()
+  })
+
+  it('receives identity notification when marked ready', async () => {
+    hub = startHub({ port: TEST_PORT })
+
+    // Connect wrapper
+    const wrapperWs = new WebSocket(
+      `ws://localhost:${TEST_PORT}/wrapper?id=agent-123&name=test-agent&role=tester`
+    )
+    await waitForOpen(wrapperWs)
+
+    const messages: unknown[] = []
+    wrapperWs.on('message', (data) => {
+      messages.push(JSON.parse(data.toString()))
+    })
+
+    // Mark agent as ready
+    hub.store.markReady('test-agent')
+
+    await new Promise((r) => setTimeout(r, 50))
+
+    expect(messages).toContainEqual({
+      type: 'identity',
+      id: 'agent-123',
+      name: 'test-agent',
+      role: 'tester',
+    })
+
     wrapperWs.close()
   })
 })

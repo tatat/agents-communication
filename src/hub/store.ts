@@ -13,6 +13,7 @@ export interface StoreEvents {
   join: [participant: Participant]
   leave: [id: string]
   typing: [info: TypingInfo | null, name: string]
+  ready: [participant: Participant]
 }
 
 export class Store extends EventEmitter<StoreEvents> {
@@ -63,6 +64,24 @@ export class Store extends EventEmitter<StoreEvents> {
 
   getAgents(): Participant[] {
     return this.getParticipants().filter((p) => p.type === 'agent')
+  }
+
+  getPendingAgents(): Participant[] {
+    return this.getAgents().filter((p) => p.pending)
+  }
+
+  getAgentByName(name: string): Participant | undefined {
+    return this.getAgents().find((p) => p.name === name)
+  }
+
+  markReady(name: string): Participant | undefined {
+    const agent = this.getAgentByName(name)
+    if (agent && agent.pending) {
+      agent.pending = false
+      this.emit('ready', agent)
+      return agent
+    }
+    return undefined
   }
 
   setTyping(id: string, name: string): TypingInfo[] {

@@ -25,6 +25,7 @@ export interface ChatState {
 export interface ChatActions {
   sendMessage: (content: string) => void
   requestWho: () => void
+  approveAgent: (name: string) => void
   disconnect: () => void
 }
 
@@ -90,6 +91,14 @@ export function useChatClient(
       })
     })
 
+    client.on('approved', (approvedName) => {
+      setParticipants((prev) =>
+        prev.map((p) =>
+          p.name === approvedName ? { ...p, pending: false } : p
+        )
+      )
+    })
+
     client.on('close', () => {
       setStatus('disconnected')
       addSystemEvent('info', 'Disconnected from hub')
@@ -123,12 +132,16 @@ export function useChatClient(
     clientRef.current?.requestWho()
   }, [])
 
+  const approveAgent = useCallback((agentName: string) => {
+    clientRef.current?.approveAgent(agentName)
+  }, [])
+
   const disconnect = useCallback(() => {
     clientRef.current?.close()
   }, [])
 
   return [
     { status, items, participants, typingUsers },
-    { sendMessage, requestWho, disconnect },
+    { sendMessage, requestWho, approveAgent, disconnect },
   ]
 }
