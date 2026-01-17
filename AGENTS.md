@@ -63,7 +63,7 @@ pnpm wrapper \
 
 Tools (prefix `chat___`):
 
-- `chat___say(id, content)` - Send message
+- `chat___say(id, content)` - Send message (requires typing first)
 - `chat___read(limit?, since?)` - Get messages
 - `chat___who()` - List participants
 - `chat___typing(id, force?)` - Indicate typing, returns others currently typing

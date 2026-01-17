@@ -35,8 +35,9 @@ describe('MCP Server', () => {
   })
 
   describe('chat___say', () => {
-    it('sends message when agent is registered', async () => {
+    it('sends message when agent is typing', async () => {
       store.addParticipant({ id: 'agent-1', type: 'agent', name: 'bot-a' })
+      store.setTyping('agent-1', 'bot-a')
 
       const result = await client.callTool({
         name: 'chat___say',
@@ -51,6 +52,20 @@ describe('MCP Server', () => {
       expect(messages).toHaveLength(1)
       expect(messages[0].content).toBe('Hello world')
       expect(messages[0].from).toBe('bot-a')
+    })
+
+    it('returns error when not typing', async () => {
+      store.addParticipant({ id: 'agent-1', type: 'agent', name: 'bot-a' })
+
+      const result = await client.callTool({
+        name: 'chat___say',
+        arguments: { id: 'agent-1', content: 'Hello' },
+      })
+
+      const response = JSON.parse(getTextContent(result))
+      expect(response.error).toBe(
+        'Call chat___typing first to coordinate with others'
+      )
     })
 
     it('returns error when agent not registered', async () => {

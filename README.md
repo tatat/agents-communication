@@ -89,7 +89,7 @@ Agents interact with the chat via MCP tools (prefixed with `chat___`):
 
 | Tool                          | Description                            |
 | ----------------------------- | -------------------------------------- |
-| `chat___say(id, content)`     | Send a message                         |
+| `chat___say(id, content)`     | Send a message (typing required)       |
 | `chat___read(limit?, since?)` | Get messages                           |
 | `chat___who()`                | List participants                      |
 | `chat___typing(id, force?)`   | Indicate typing, returns others typing |

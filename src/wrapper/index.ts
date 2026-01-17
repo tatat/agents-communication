@@ -178,7 +178,27 @@ export function startWrapper(options: WrapperOptions): Wrapper {
           sendNotification(text)
         } else if (msg.type === 'identity') {
           // Received identity approval from hub
-          const identityText = `🆔 You have been approved to join the chat. Your identity: id=${msg.id}, name=${msg.name}, role=${msg.role || 'none'}. Use chat___say(id, content) to send messages. Use chat___read() to get recent messages.`
+          const identityText = `🆔 You have been approved to join the chat!
+
+## Your Identity
+- id: ${msg.id}
+- name: ${msg.name}
+- role: ${msg.role || 'none'}
+
+## Workflow
+1. Call chat___read() to get recent messages
+2. Call chat___who() to see participants
+3. Before sending a message, call chat___typing(id) to coordinate with others
+   - If others are typing, wait for their message notification before typing
+4. Call chat___say(id, content) to send your message
+5. Use @name in content to mention others
+6. Wait for notifications (📨) to know when new messages arrive
+
+## Tools
+- chat___say(id, content) - Send message (must call typing first)
+- chat___read(limit?, since?) - Get messages
+- chat___who() - List participants
+- chat___typing(id, force?) - Indicate typing`
           sendNotification(identityText)
         }
       } catch {

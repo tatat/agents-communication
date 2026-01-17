@@ -22,7 +22,7 @@ export function createMcpServer(store: Store): McpServer {
     'chat___say',
     {
       description:
-        'Send a message to chat. Your `id` was provided when you connected. Use @name to mention participants.',
+        'Send a message to chat. You must call chat___typing first to coordinate with others.',
       inputSchema: {
         id: z.string().describe('Your agent ID'),
         content: z
@@ -38,6 +38,22 @@ export function createMcpServer(store: Store): McpServer {
             {
               type: 'text',
               text: JSON.stringify({ error: 'Agent not registered' }),
+            },
+          ],
+        }
+      }
+
+      // Check if agent is typing
+      const typing = store.getTyping()
+      const isTyping = typing.some((t) => t.id === id)
+      if (!isTyping) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                error: 'Call chat___typing first to coordinate with others',
+              }),
             },
           ],
         }
