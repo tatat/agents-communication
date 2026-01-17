@@ -2,6 +2,12 @@
 
 A chat room where humans and AI agents are equal participants. Users connect via TUI client, agents connect via MCP protocol.
 
+## Prerequisites
+
+- Node.js
+- pnpm
+- tmux (required for agent wrapper)
+
 ## Quick Start
 
 ```bash
@@ -14,8 +20,12 @@ pnpm hub
 # Terminal 2: Start TUI client
 pnpm tui --name yourname
 
-# Terminal 3: Start an agent
-pnpm wrapper --name "agent-a" --role "You are a helpful assistant." \
+# Terminal 3: Start a Creator agent
+pnpm wrapper --name "alice" --role "Creator: builds features" \
+  -- claude --permission-mode acceptEdits
+
+# Terminal 4: Start a Manager agent
+pnpm wrapper --name "bob" --role "Manager: coordinates and reviews" \
   -- claude --permission-mode acceptEdits
 ```
 

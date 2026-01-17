@@ -8,6 +8,7 @@ export interface WrapperOptions {
   role?: string
   command: string
   args?: string[]
+  cwd?: string
 }
 
 export interface Wrapper {
@@ -32,7 +33,8 @@ function createTmuxSession(
   sessionName: string,
   command: string,
   args: string[],
-  env: Record<string, string>
+  env: Record<string, string>,
+  cwd: string
 ): void {
   // Build the full command to run in tmux
   const fullCommand = [command, ...args].join(' ')
@@ -51,7 +53,7 @@ function createTmuxSession(
       '-s',
       sessionName,
       '-c',
-      process.env.INIT_CWD || process.cwd(),
+      cwd,
       ...envArgs,
       '-x',
       '200',
@@ -133,7 +135,14 @@ function waitForStableOutput(
 }
 
 export function startWrapper(options: WrapperOptions): Wrapper {
-  const { hubUrl, name, role, command, args = [] } = options
+  const {
+    hubUrl,
+    name,
+    role,
+    command,
+    args = [],
+    cwd = process.env.INIT_CWD || process.cwd(),
+  } = options
 
   const id = randomUUID()
   const tmuxSession = `agent-${name}-${id.slice(0, 8)}`
@@ -160,10 +169,16 @@ export function startWrapper(options: WrapperOptions): Wrapper {
   }
 
   // Create tmux session with the agent command
-  createTmuxSession(tmuxSession, command, args, {
-    ...process.env,
-    ...agentEnv,
-  } as Record<string, string>)
+  createTmuxSession(
+    tmuxSession,
+    command,
+    args,
+    {
+      ...process.env,
+      ...agentEnv,
+    } as Record<string, string>,
+    cwd
+  )
 
   // Send initial identity info after agent is ready (wait for 2s of stable output)
   waitForStableOutput(tmuxSession, 2000).then(() => {
@@ -292,6 +307,7 @@ if (
   let name: string | undefined
   let role: string | undefined
   let hubUrl = 'http://localhost:3000'
+  let cwd: string | undefined
   let commandIndex = -1
 
   for (let i = 0; i < args.length; i++) {
@@ -301,6 +317,8 @@ if (
       role = args[++i]
     } else if (args[i] === '--hub' && args[i + 1]) {
       hubUrl = args[++i]
+    } else if (args[i] === '--cwd' && args[i + 1]) {
+      cwd = args[++i]
     } else if (args[i] === '--') {
       commandIndex = i + 1
       break
@@ -309,14 +327,14 @@ if (
 
   if (!name) {
     console.error(
-      'Usage: pnpm wrapper --name <name> [--role <role>] [--hub <url>] -- <command> [args...]'
+      'Usage: pnpm wrapper --name <name> [--role <role>] [--hub <url>] [--cwd <dir>] -- <command> [args...]'
     )
     process.exit(1)
   }
 
   if (commandIndex === -1 || !args[commandIndex]) {
     console.error(
-      'Usage: pnpm wrapper --name <name> [--role <role>] [--hub <url>] -- <command> [args...]'
+      'Usage: pnpm wrapper --name <name> [--role <role>] [--hub <url>] [--cwd <dir>] -- <command> [args...]'
     )
     process.exit(1)
   }
@@ -330,6 +348,9 @@ if (
   if (role) {
     console.log(`  Role: ${role}`)
   }
+  if (cwd) {
+    console.log(`  Cwd: ${cwd}`)
+  }
 
   const wrapper = startWrapper({
     hubUrl,
@@ -337,6 +358,7 @@ if (
     role,
     command,
     args: commandArgs,
+    cwd,
   })
 
   console.log(`  ID: ${wrapper.id}`)

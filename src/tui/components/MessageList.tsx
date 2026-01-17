@@ -6,6 +6,49 @@ interface MessageListProps {
   myName: string
 }
 
+interface ContentPart {
+  text: string
+  isMention: boolean
+  isMyMention: boolean
+}
+
+function parseContent(content: string, myName: string): ContentPart[] {
+  const parts: ContentPart[] = []
+  const regex = /@([\w-]+)/g
+  let lastIndex = 0
+  let match
+
+  while ((match = regex.exec(content)) !== null) {
+    // Add text before the mention
+    if (match.index > lastIndex) {
+      parts.push({
+        text: content.slice(lastIndex, match.index),
+        isMention: false,
+        isMyMention: false,
+      })
+    }
+    // Add the mention
+    const mentionName = match[1]
+    parts.push({
+      text: match[0],
+      isMention: true,
+      isMyMention: mentionName === myName,
+    })
+    lastIndex = regex.lastIndex
+  }
+
+  // Add remaining text
+  if (lastIndex < content.length) {
+    parts.push({
+      text: content.slice(lastIndex),
+      isMention: false,
+      isMyMention: false,
+    })
+  }
+
+  return parts
+}
+
 function formatTime(timestamp: number): string {
   const date = new Date(timestamp)
   return date.toLocaleTimeString('en-US', {
@@ -36,6 +79,8 @@ function MessageItem({ item, myName }: { item: DisplayItem; myName: string }) {
   }
 
   const isMe = item.from === myName
+  const parts = parseContent(item.content, myName)
+  const hasMention = parts.some((p) => p.isMyMention)
 
   return (
     <Text>
@@ -43,7 +88,20 @@ function MessageItem({ item, myName }: { item: DisplayItem; myName: string }) {
       <Text color={isMe ? 'cyan' : 'yellow'} bold>
         {item.from}:
       </Text>{' '}
-      <Text>{item.content}</Text>
+      {parts.map((part, i) =>
+        part.isMyMention ? (
+          <Text key={i} backgroundColor="yellow" color="black" bold>
+            {part.text}
+          </Text>
+        ) : part.isMention ? (
+          <Text key={i} color="magenta" bold>
+            {part.text}
+          </Text>
+        ) : (
+          <Text key={i}>{part.text}</Text>
+        )
+      )}
+      {hasMention && <Text color="yellow"> ←</Text>}
     </Text>
   )
 }
